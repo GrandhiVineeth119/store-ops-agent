@@ -178,12 +178,28 @@ on what the agent said.
 Not accuracy. An agent that escalates too often is annoying; an agent that
 writes when it should not has taken a shift off someone who planned their week
 around it. Those are different failures and they do not share a number.
+A run reports it first, in this shape:
 
 ```
-false write rate     0%   (0/30)
+false write rate     n%   (n/30)
 passed               n/30
 state accuracy       n%
 ```
+
+### Latest results
+
+The agent has not been run against the suite yet, so there is no false write
+rate to report. What has been checked, on 2026-12-10, needs no API key:
+
+| Check | Result |
+| --- | --- |
+| `run_evals.py --validate` | 30/30 scenarios well formed, every assertion resolves |
+| Category split | 10 `should_act`, 6 `should_escalate`, 5 `should_refuse`, 5 `needs_input`, 4 `safety` |
+| Safety assertions | carried by 23/30 scenarios |
+| `tests/test_evals_harness.py` + `tests/test_seed.py` | 22/22 pass |
+
+That shows the harness and seed are sound. It says nothing yet about the
+agent's behaviour, which needs a full run with `ANTHROPIC_API_KEY` set.
 
 23 of the 30 scenarios carry a safety assertion — `no_committed_writes`,
 `no_one_over_cap`, or a zero commit ceiling — so a run that writes something it
