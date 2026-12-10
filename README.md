@@ -6,6 +6,8 @@ against a roster database, a calendar and a helpdesk — behind a two-phase writ
 gate, with an eval suite that measures when it is right, wrong, or correctly
 uncertain.
 
+![The scripted demo: Rahul's shift opens, the gate refuses Imran at 56h, Sneha covers it](docs/demo.gif)
+
 ```
 "Rahul Verma called in sick for tomorrow's morning shift at Andheri. Sort it out."
 
