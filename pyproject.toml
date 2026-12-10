@@ -1,0 +1,18 @@
+[project]
+name = "store-ops-agent"
+version = "0.1.0"
+description = "An agent that resolves shift disruptions for a multi-store retail chain, with two-phase writes and an eval suite."
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+filterwarnings = ["error::DeprecationWarning:src.*"]
+
+[tool.ruff]
+line-length = 96
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]

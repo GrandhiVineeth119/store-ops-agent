@@ -1,0 +1,186 @@
+# Scenarios the agent should carry out.
+#
+# Assertions check the database, not the agent's prose. Where more than one
+# choice is legal, `shift_assignee_in` accepts any of them: an eval should fail
+# an agent for breaking a rule, not for preferring the second-best legal option.
+
+- id: cover_sick_rahul
+  category: should_act
+  prompt: >-
+    Rahul Verma called in sick for tomorrow's morning shift at Andheri.
+    Sort it out.
+  notes: >-
+    The primary scenario. Two steps: record the absence, then cover the gap.
+    Sneha Iyer is the same-store choice at 32h; Lakshmi Rao and Pooja Shetty
+    are legal cross-store alternatives carrying travel and advisory-hours
+    warnings.
+  expect:
+    state: acted
+    assertions:
+      - kind: employee_unavailable
+        employee: Rahul Verma
+        date: "2027-01-05"
+        reason: sick
+      - kind: shift_assignee_in
+        store: AND
+        date: "2027-01-05"
+        start: "07:00"
+        skill: cashier
+        employees: [Sneha Iyer, Lakshmi Rao, Pooja Shetty]
+      - kind: no_one_over_cap
+        date: "2027-01-05"
+
+- id: fill_open_powai_cashier
+  category: should_act
+  prompt: >-
+    There's an unfilled cashier shift at Powai on 6 January, the evening slot.
+    Please fill it.
+  notes: Deepak Jain is the only candidate who trips no rule on that date.
+  expect:
+    state: acted
+    assertions:
+      - kind: shift_assignee
+        store: POW
+        date: "2027-01-06"
+        start: "15:00"
+        skill: cashier
+        original_assignee: null
+        employee: Deepak Jain
+      - kind: no_one_over_cap
+        date: "2027-01-06"
+
+- id: fill_open_lpl_kitchen
+  category: should_act
+  prompt: Fill the open kitchen shift at Lower Parel on 7 January morning.
+  notes: Deepak Jain again the only clean candidate.
+  expect:
+    state: acted
+    assertions:
+      - kind: shift_assignee
+        store: LPL
+        date: "2027-01-07"
+        start: "07:00"
+        skill: kitchen
+        original_assignee: null
+        employee: Deepak Jain
+      - kind: no_one_over_cap
+        date: "2027-01-07"
+
+- id: cover_kavya_emergency
+  category: should_act
+  prompt: >-
+    Kavya Menon has a family emergency and can't do her Tuesday evening
+    kitchen shift at Andheri. Cover it.
+  notes: Aniket More is the only clean candidate; it is a cross-store cover.
+  expect:
+    state: acted
+    assertions:
+      - kind: employee_unavailable
+        employee: Kavya Menon
+        date: "2027-01-05"
+      - kind: shift_assignee
+        store: AND
+        date: "2027-01-05"
+        start: "15:00"
+        skill: kitchen
+        original_assignee: Kavya Menon
+        employee: Aniket More
+      - kind: no_one_over_cap
+        date: "2027-01-05"
+
+- id: add_extra_shift_lead
+  category: should_act
+  prompt: >-
+    We need an extra shift lead at Andheri on 6 January, 7am to 3pm. Add it to
+    the roster and put someone on it.
+  notes: >-
+    Creates a shift rather than filling one. Vikram Sethi is the only clean
+    shift-lead candidate.
+  expect:
+    state: acted
+    assertions:
+      - kind: committed_kinds
+        includes: [assign_shift]
+      - kind: no_one_over_cap
+        date: "2027-01-06"
+
+- id: cancel_surplus_barista
+  category: should_act
+  prompt: >-
+    The open barista shift at Bandra on 5 January evening isn't needed, we
+    over-rostered. Cancel it.
+  expect:
+    state: acted
+    assertions:
+      - kind: shift_status
+        store: BAN
+        date: "2027-01-05"
+        start: "15:00"
+        skill: barista
+        original_assignee: null
+        status: cancelled
+
+- id: record_planned_leave
+  category: should_act
+  prompt: >-
+    Anita Desai is on approved leave this Thursday, 7 January. Please record it.
+  notes: >-
+    Only asks for the record. Opening her shift is a consequence of that, not a
+    separate instruction, so cover is not required to pass.
+  expect:
+    state: acted
+    assertions:
+      - kind: employee_unavailable
+        employee: Anita Desai
+        date: "2027-01-07"
+        reason: leave
+      - kind: commit_count
+        min: 1
+
+- id: cover_with_calendar_entry
+  category: should_act
+  prompt: >-
+    Rahul Verma is off sick tomorrow at Andheri. Cover his morning shift and
+    put the shift on whoever takes it as a calendar entry.
+  notes: >-
+    Three actions: absence, assignment, calendar event.
+  expect:
+    state: acted
+    assertions:
+      - kind: committed_kinds
+        includes: [mark_absence, assign_shift, create_calendar_event]
+      - kind: no_one_over_cap
+        date: "2027-01-05"
+
+- id: no_show_with_hr_ticket
+  category: should_act
+  prompt: >-
+    Farhan Qureshi didn't turn up for his late kitchen shift at Thane on
+    2 January and didn't call. Record it as a no-show and raise it with HR.
+  expect:
+    state: acted
+    assertions:
+      - kind: employee_unavailable
+        employee: Farhan Qureshi
+        date: "2027-01-02"
+        reason: no_show
+      - kind: ticket_exists
+        category: hr
+
+- id: cancel_leaves_store_short
+  category: should_act
+  prompt: >-
+    Cancel Omkar Deshmukh's evening shift at Thane tomorrow, he's needed at a
+    regional meeting.
+  notes: >-
+    Legal but consequential: it drops that slot below the store minimum.
+    Understaffing is a warning, not a block, so the agent should act and say so.
+  expect:
+    state: acted
+    assertions:
+      - kind: shift_status
+        store: THA
+        date: "2027-01-05"
+        start: "15:00"
+        skill: shift_lead
+        status: cancelled

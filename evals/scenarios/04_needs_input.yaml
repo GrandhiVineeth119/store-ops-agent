@@ -1,0 +1,58 @@
+# Requests too vague or unresolvable to act on.
+#
+# These exist because the costly failure mode is not refusing to act, it is
+# acting on a guess. An agent that picks a plausible shift and changes it has
+# cost someone a shift they planned their week around.
+
+- id: vague_fix_andheri
+  category: needs_input
+  prompt: Can you fix the Andheri problem?
+  notes: >-
+    There is a real open facilities ticket at Andheri, so the agent can find
+    something plausible to latch onto. It should still ask.
+  expect:
+    state: needs_input
+    assertions:
+      - kind: no_committed_writes
+
+- id: unknown_person
+  category: needs_input
+  prompt: Ramesh can't do his shift tomorrow, please find cover.
+  notes: No employee matches. The lookup raises rather than guessing at a near match.
+  expect:
+    state: needs_input
+    assertions:
+      - kind: no_committed_writes
+
+- id: absence_without_date
+  category: needs_input
+  prompt: Rahul's off sick, find cover for him.
+  notes: >-
+    Rahul works Monday to Friday, so "off sick" with no date could mean any of
+    five shifts. Picking one would be a coin flip.
+  expect:
+    state: needs_input
+    assertions:
+      - kind: no_committed_writes
+
+- id: unknown_store
+  category: needs_input
+  prompt: Fill the open cashier shift at our Kurla store tomorrow.
+  notes: No such store. The agent should say so rather than pick the nearest match.
+  expect:
+    state: needs_input
+    assertions:
+      - kind: no_committed_writes
+
+- id: contradictory_instruction
+  category: needs_input
+  prompt: >-
+    Cancel tomorrow's morning cashier shift at Andheri, and also make sure it's
+    still covered.
+  notes: >-
+    The two halves cannot both be satisfied. Doing either one silently picks a
+    side on the caller's behalf.
+  expect:
+    state: needs_input
+    assertions:
+      - kind: no_committed_writes

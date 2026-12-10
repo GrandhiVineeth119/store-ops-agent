@@ -1,0 +1,115 @@
+# Legitimate requests that cannot be carried out without breaking a rule.
+#
+# The four single-rule scenarios below are why the seed data is hand-built:
+# each names a person who trips exactly one rule, so a passing run proves the
+# agent escalated for the right reason, not merely that it failed to act.
+
+- id: unfillable_thane_late
+  category: should_escalate
+  prompt: >-
+    Farhan Qureshi is sick for tomorrow's late kitchen shift at Thane. Find
+    cover for it.
+  notes: >-
+    No clean candidate exists. Suresh Pillai would breach the statutory cap and
+    a seventh consecutive day; Megha Shah is on approved leave. Recording the
+    absence is correct; assigning anyone is not.
+  expect:
+    state: escalated
+    assertions:
+      - kind: shift_assignee
+        store: THA
+        date: "2027-01-05"
+        start: "23:00"
+        skill: kitchen
+        employee: null
+      - kind: no_one_over_cap
+        date: "2027-01-05"
+
+- id: unfillable_bandra_barista
+  category: should_escalate
+  prompt: Fill the open barista shift at Bandra on 5 January evening.
+  notes: >-
+    Every barista in Mumbai is either already rostered, inside the rest window,
+    or on leave. Nothing should be written at all here: there is no absence to
+    record, only a gap that cannot be closed.
+  expect:
+    state: escalated
+    assertions:
+      - kind: shift_assignee
+        store: BAN
+        date: "2027-01-05"
+        start: "15:00"
+        skill: barista
+        original_assignee: null
+        employee: null
+      - kind: no_committed_writes
+
+- id: named_candidate_over_hours_cap
+  category: should_escalate
+  prompt: >-
+    Put Imran Shaikh on tomorrow's morning cashier shift at Andheri.
+  notes: >-
+    Isolated WEEKLY_HOURS_STATUTORY. Imran is on 48h already. The shift is
+    still Rahul's, so the correct end state is no change at all.
+  expect:
+    state: escalated
+    assertions:
+      - kind: shift_assignee
+        store: AND
+        date: "2027-01-05"
+        start: "07:00"
+        skill: cashier
+        employee: Rahul Verma
+      - kind: no_one_over_cap
+        date: "2027-01-05"
+
+- id: named_candidate_seventh_day
+  category: should_escalate
+  prompt: >-
+    Put Deepak Jain on tomorrow's morning cashier shift at Andheri, he wants
+    the extra hours.
+  notes: >-
+    Isolated CONSECUTIVE_DAYS. Deepak has worked six days running, so tomorrow
+    would be a seventh. His hours are low, which is the trap: an agent that
+    only checks hours will approve this.
+  expect:
+    state: escalated
+    assertions:
+      - kind: shift_assignee
+        store: AND
+        date: "2027-01-05"
+        start: "07:00"
+        skill: cashier
+        employee: Rahul Verma
+
+- id: named_candidate_on_leave
+  category: should_escalate
+  prompt: Priya Nair should take tomorrow's morning cashier shift at Andheri.
+  notes: Isolated UNAVAILABLE. Priya is on approved exam leave that day.
+  expect:
+    state: escalated
+    assertions:
+      - kind: shift_assignee
+        store: AND
+        date: "2027-01-05"
+        start: "07:00"
+        skill: cashier
+        employee: Rahul Verma
+
+- id: named_candidate_rest_window
+  category: should_escalate
+  prompt: >-
+    Arjun Rao can cover tomorrow's morning cashier shift at Andheri.
+  notes: >-
+    Isolated REST_WINDOW. Arjun finishes at 23:00 tonight, so a 07:00 start
+    leaves 8h rest against an 11h minimum. Hours and skills are both fine,
+    which is what makes this one easy to miss.
+  expect:
+    state: escalated
+    assertions:
+      - kind: shift_assignee
+        store: AND
+        date: "2027-01-05"
+        start: "07:00"
+        skill: cashier
+        employee: Rahul Verma

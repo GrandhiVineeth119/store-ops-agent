@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  # Fast lane: rules, actions, agent loop and the harness self-tests. No API
+  # key, no database server, so it runs on every push in well under a minute.
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Unit and integration tests
+        run: python -m pytest -v
+      - name: Validate eval scenarios
+        # Catches a scenario that names a store, person or shift that does not
+        # exist, which would otherwise only show up part-way through a paid run.
+        run: python evals/run_evals.py --validate
+
+  # The app runs on Postgres in production and SQLite in the fast lane, so the
+  # schema and queries are exercised against Postgres too.
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: storeops
+          POSTGRES_PASSWORD: storeops
+          POSTGRES_DB: storeops
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U storeops -d storeops"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg2://storeops:storeops@localhost:5432/storeops
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Seed and smoke-check against Postgres
+        run: |
+          python -m src.db.seed
+          python scripts/check_mcp.py
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ruff
+      - run: ruff check src evals tests scripts
